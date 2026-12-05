@@ -1,0 +1,19 @@
+---
+# Bound to the static PV `bazarr` in storage/restore-pvs/pvs.yaml, so DR
+# restores into the same name. In the `backup` group with the rest of the
+# *arr stack. Subtitles themselves live next to the media on the NAS.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: bazarr
+  namespace: default
+  labels:
+    recurring-job.longhorn.io/source: enabled
+    recurring-job-group.longhorn.io/backup: enabled
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: longhorn
+  resources:
+    requests:
+      storage: 2Gi

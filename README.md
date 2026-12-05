@@ -51,7 +51,7 @@ TrueNAS sends disk and pool alerts to Telegram.
 
 | Service | Namespace |
 |---|---|
-| Jellyfin · Jellyseerr · Radarr · Sonarr · Prowlarr · qBittorrent | default |
+| Jellyfin · Jellyseerr · Radarr · Sonarr · Bazarr · Prowlarr · qBittorrent | default |
 | n8n — one workflow, the news digest | default |
 | Headlamp · Authentik outpost | default |
 | Homepage — `home.k8s.merox.dev`, the internal dashboard | default |

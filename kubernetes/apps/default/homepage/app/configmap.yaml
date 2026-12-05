@@ -425,6 +425,10 @@ data:
             icon: radarr.png
             href: https://radarr.k8s.merox.dev
             siteMonitor: https://radarr.k8s.merox.dev
+        - Bazarr:
+            icon: bazarr.png
+            href: https://bazarr.k8s.merox.dev
+            siteMonitor: https://bazarr.k8s.merox.dev
         - Prowlarr:
             icon: prowlarr.png
             href: https://prowlarr.k8s.merox.dev

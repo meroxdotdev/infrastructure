@@ -1,7 +1,8 @@
 ---
 # yaml-language-server: $schema=https://datreeio.github.io/CRDs-catalog/cilium.io/ciliumnetworkpolicy_v2.json
 # Exception to ../../network-policy.yaml's default-deny: Jellyseerr submits
-# requests to Sonarr's API. Inferred from the Jellyseerr <-> *arr request
+# requests to Sonarr's API, and Bazarr reads the library and follows its
+# events (SignalR) to fetch subtitles for each import. Inferred from the Jellyseerr <-> *arr request
 # pattern, not caught live — verify after rollout with
 # `hubble observe --namespace default --verdict DROPPED`.
 apiVersion: cilium.io/v2
@@ -16,6 +17,8 @@ spec:
     - fromEndpoints:
         - matchLabels:
             app.kubernetes.io/name: jellyseerr
+        - matchLabels:
+            app.kubernetes.io/name: bazarr
       toPorts:
         - ports:
             - port: "80"

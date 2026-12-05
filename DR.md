@@ -150,8 +150,8 @@ task longhorn:restore
 1. Patches BackupTarget → S3
 2. Waits for BackupVolumes + Backup CRs to sync from Garage S3 (~60-90s)
 3. Creates a restore Volume CRD for every PV in
-   `kubernetes/apps/storage/restore-pvs/pvs.yaml` — currently 7: `jellyfin`,
-   `jellyseerr`, `n8n`, `prowlarr`, `qbittorrent`, `radarr`, `sonarr`
+   `kubernetes/apps/storage/restore-pvs/pvs.yaml` — currently 8: `bazarr`,
+   `jellyfin`, `jellyseerr`, `n8n`, `prowlarr`, `qbittorrent`, `radarr`, `sonarr`
 4. Waits for replica initialization
 5. Applies PV manifests with correct claimRefs
 6. Fixes PVC field ownership (Flux SSA compatibility)

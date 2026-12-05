@@ -20,6 +20,7 @@ resources:
   # Network policy (applies to every app below — see file for rationale)
   - ./network-policy.yaml
   # Media Stack
+  - ./bazarr/ks.yaml
   - ./jellyfin/ks.yaml
   - ./jellyseerr/ks.yaml
   - ./prowlarr/ks.yaml
