@@ -28,6 +28,8 @@ resources:
   - ./radarr/ks.yaml
   - ./sonarr/ks.yaml
   # Photos
+  # Money
+  - ./actual/ks.yaml
   # Automation
   - ./n8n/ks.yaml
   # Management

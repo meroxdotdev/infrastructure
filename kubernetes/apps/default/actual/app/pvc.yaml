@@ -1,0 +1,20 @@
+---
+# Bound to the static PV `actual` in storage/restore-pvs/pvs.yaml, so DR
+# restores into the same name. In the `backup` group: the budget files are
+# the only copy of the categorised history, so they follow every app volume
+# to the NAS, the vault and Oracle.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: actual
+  namespace: default
+  labels:
+    recurring-job.longhorn.io/source: enabled
+    recurring-job-group.longhorn.io/backup: enabled
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: longhorn
+  resources:
+    requests:
+      storage: 2Gi

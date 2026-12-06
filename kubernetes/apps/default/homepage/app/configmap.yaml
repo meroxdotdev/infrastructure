@@ -375,6 +375,11 @@ data:
             icon: synology-drive.png
             href: https://drive.merox.dev
             siteMonitor: https://drive.merox.dev
+        - Actual:
+            icon: actual-budget.png
+            description: Budget
+            href: https://actual.k8s.merox.dev
+            siteMonitor: https://actual.k8s.merox.dev
         - Vault:
             icon: truenas.png
             description: Off except its daily run
