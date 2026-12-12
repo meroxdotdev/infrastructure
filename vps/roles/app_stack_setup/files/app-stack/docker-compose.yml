@@ -54,7 +54,7 @@ services:
 
   unbound:
     container_name: unbound
-    image: klutchell/unbound@sha256:de8e624f84337bdb2d16540c0b203d5df2a981180421cb50ab4212b67542d8b4
+    image: klutchell/unbound@sha256:708f2bb58bf9e3939f01b2a56007fbf07a306b966188a651b783d9816135d1cc
     restart: unless-stopped
     networks:
       network-cloud-merox:
