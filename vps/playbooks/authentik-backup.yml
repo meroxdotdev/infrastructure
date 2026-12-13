@@ -4,6 +4,11 @@
   become: true
   gather_facts: true
 
+  # The role is not applied here, so its defaults (database user and name)
+  # have to be loaded explicitly.
+  vars_files:
+    - ../roles/authentik_setup/defaults/main.yml
+
   vars:
     backup_dir: /srv/backups/authentik
     backup_retention_days: 7
@@ -17,10 +22,13 @@
 
     - name: Dump and compress Authentik database
       shell: >
+        set -o pipefail;
         docker exec -e PGPASSWORD="{{ authentik_db_password }}"
         authentik-postgresql
         pg_dump -U {{ authentik_db_user }} {{ authentik_db_name }}
-        | gzip > {{ backup_dir }}/authentik_{{ ansible_date_time.date }}_{{ ansible_date_time.hour }}{{ ansible_date_time.minute }}.sql.gz
+        | gzip > {{ backup_dir }}/authentik_$(date +%F_%H%M).sql.gz
+      args:
+        executable: /bin/bash
       no_log: true
 
     - name: Remove backups older than {{ backup_retention_days }} days

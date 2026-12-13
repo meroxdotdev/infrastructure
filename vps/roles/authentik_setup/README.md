@@ -22,10 +22,13 @@ All containers join the existing `network-cloud-merox` Docker network alongside 
 ## Required vault variables
 
 ```yaml
-authentik_pg_pass: "<openssl rand -base64 36>"
-authentik_secret_key: "<openssl rand -base64 60>"   # min 50 chars
+authentik_pg_pass: "<output of: openssl rand -base64 36>"
+authentik_secret_key: "<output of: openssl rand -base64 60 | tr -d '\n'>"   # min 50 chars
 authentik_admin_password: "<strong password>"        # sets akadmin on deploy
 ```
+
+Run the commands once and paste their output. Never store the command itself as
+a `lookup('pipe', ...)`: it would generate a new secret on every run.
 
 Add to vault:
 ```bash
@@ -65,39 +68,6 @@ and the target before jumping several minors.
 Release trains here are quarterly, not monthly: 2026.2 → 2026.5 → 2026.8.
 There is no 2026.6 or 2026.7, so 2026.5.6 → 2026.8.1 is one supported step,
 not three skipped ones. Check the tag list before assuming a jump is illegal.
-
-### The database password has to match, and once it did not
-
-`authentik_pg_pass` feeds both `POSTGRES_PASSWORD` and
-`AUTHENTIK_POSTGRESQL__PASSWORD`, so the vault is the single source for both
-sides. But `POSTGRES_PASSWORD` only does anything at initdb. On an existing
-volume Postgres ignores it and keeps the password it already has, which means
-the vault value and the real one can drift apart in silence and stay that way
-for as long as the containers are not recreated.
-
-That is what happened on 2026-09-05. The stack had been up since 4 August on
-containers created from an older compose file; the upgrade recreated them,
-they came up with the vault password, and the database rejected it:
-
-    FATAL: password authentication failed for user "authentik"
-
-SSO was down for about half an hour. The data was never at risk — the volume
-and its 215 tables were untouched, the mismatch was purely on the connection.
-The fix was to make the database agree with the vault rather than the other
-way round, which is the direction that keeps this role authoritative:
-
-```bash
-PW=$(grep -m1 'POSTGRES_PASSWORD:' /srv/docker/oracle-cloud/authentik/docker-compose.yml \
-     | sed 's/.*POSTGRES_PASSWORD:[[:space:]]*//; s/^"//; s/"$//')
-printf "ALTER USER authentik WITH PASSWORD '%s';\n" "${PW//\'/\'\'}" \
-  | docker exec -i authentik-postgresql psql -U authentik -d postgres
-docker restart authentik-server authentik-worker
-```
-
-`psql -U authentik` over the container's unix socket needs no password, which
-is what makes the repair possible at all. Note it pipes the statement in
-rather than passing `-c`: psql only interpolates `:'var'` on input it lexes
-itself, never on a `-c` string.
 
 Worth knowing before the next upgrade: `Wait for Authentik server to be ready`
 allows 120 s, and a release-train jump runs migrations for longer than that. A
@@ -161,41 +131,37 @@ Traefik forward auth (for Oracle services):
 ## If Authentik comes up with "password authentication failed for user authentik"
 
 `POSTGRES_PASSWORD` initialises the database **once**, when the data directory is
-first created. After that it is read and ignored. So the password in `.env` and
-the password stored in Postgres can drift apart silently, and nothing notices
-until the containers are recreated — at which point `authentik-server` starts
-using the current `.env` against a database that still holds the old one, and
-every route behind SSO returns 502.
+first created, and is ignored after that. If the rendered compose file carries a
+different password, nothing notices until the containers are recreated. Then
+`authentik-server` cannot log in and every route behind SSO returns 502.
 
-That happened on 2026-09-09. The volume dates from 2026-05-18, `.env` was last
-written 2026-09-05, and the containers had been running since before that change,
-each holding the old password in its own environment. Recreating them for an
-unrelated reason — pinning image tags — was what surfaced it. A reboot or a
-Docker upgrade would have done the same thing on its own schedule.
+This took SSO down on 2026-09-05, 2026-09-09, 2026-11-27 and 2026-12-13. Until
+2026-12-13 the vault held `authentik_pg_pass` and `authentik_secret_key` as
+`lookup('pipe', 'openssl rand ...')`, so every run of the role rendered a new
+password and a new key. Each repair matched the database to that one render, and
+the next run broke it again. Both are fixed values now. To check, run this twice;
+the hash must not change:
 
-Again on 2026-11-27, when the Redis removal recreated the containers: SSO was
-down ~5 min until the fix below. After it, the database holds the vault's
-`authentik_db_password`, so the next recreate is a no-op.
+```bash
+ansible vps_servers -m debug -a 'msg={{ authentik_pg_pass | hash("sha256") }}'
+```
 
-Fix by making the database agree with `.env`, not the other way round:
+Fix by making the database agree with the containers:
 
 ```bash
 PW=$(sudo docker inspect authentik-postgresql \
       --format '{{range .Config.Env}}{{println .}}{{end}}' \
       | grep '^POSTGRES_PASSWORD=' | cut -d= -f2-)
-ESC=${PW//\'/\'\'}                       # double any single quotes for SQL
-printf "ALTER USER authentik WITH PASSWORD '%s';\n" "$ESC" > /tmp/fixpw.sql
-sudo docker cp /tmp/fixpw.sql authentik-postgresql:/tmp/fixpw.sql
-sudo docker exec authentik-postgresql psql -U authentik -d authentik \
-  -v ON_ERROR_STOP=1 -f /tmp/fixpw.sql
-sudo docker exec authentik-postgresql rm -f /tmp/fixpw.sql && rm -f /tmp/fixpw.sql
+printf "ALTER USER authentik WITH PASSWORD '%s';\n" "${PW//\'/\'\'}" \
+  | sudo docker exec -i authentik-postgresql \
+      psql -U authentik -d authentik -v ON_ERROR_STOP=1
+sudo docker restart authentik-server authentik-worker
 ```
 
-⚠️ Do not test the result with `psql -h 127.0.0.1`. `pg_hba.conf` in this image
+Do not test the result with `psql -h 127.0.0.1`. `pg_hba.conf` in this image
 grants `trust` to `local` and `127.0.0.1/32`, so a loopback connection succeeds
-whatever password you hand it and proves nothing. Only `host all all all` uses
-`scram-sha-256`, which is the path `authentik-server` takes from the Docker
-network. Verify by watching the server log for "Running migrations" instead.
+with any password. `authentik-server` connects over the Docker network, which
+uses `scram-sha-256`; watch its log instead.
 
-No data is touched: the role's password becomes the database's password, and
-the encrypted contents are unaffected.
+No data is touched. A changed `authentik_secret_key` only ends active sessions:
+user identifiers come from the install ID stored in the database.
