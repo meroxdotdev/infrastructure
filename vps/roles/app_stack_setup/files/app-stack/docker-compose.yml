@@ -27,7 +27,7 @@ services:
       - "traefik.http.services.homepage-public.loadbalancer.server.port=3000"
 
   portainer:
-    image: portainer/portainer-ee@sha256:273e2d4ca3394c20cc6b2e2f3696ebe7dd4f6bb98e7fc15f1d8ba90d8476dae4
+    image: portainer/portainer-ee@sha256:8844dd9628a18f09a4c35f720975c8992af9532f4d650549dacfae9055a190b0
     container_name: portainer
     restart: unless-stopped
     dns:
