@@ -30,14 +30,17 @@ spec:
               TZ: Europe/Bucharest
               VPN_SERVICE_PROVIDER: surfshark
               VPN_TYPE: wireguard
-              SERVER_COUNTRIES: Netherlands,Germany,Sweden,Switzerland
+              # One server, so the exit IP survives a reconnect: FileList allows
+              # one IP per passkey and rejects announces from a new one with
+              # "IP Address change detected" until the old sessions expire.
+              SERVER_HOSTNAMES: de-fra-st003.prod.surfshark.com
               WIREGUARD_ADDRESSES: "10.14.0.2/16"
               FIREWALL_INPUT_PORTS: "50413,80"
               FIREWALL_OUTBOUND_SUBNETS: "10.0.0.0/8"
               DNS_KEEP_NAMESERVER: "on"
               DOT: "off"
               VPN_IPV6_DISABLED: "on"
-              # Refresh server list every 24h so Gluetun picks healthy servers
+              # Refresh server data every 24h so the pinned hostname keeps a current endpoint
               UPDATER_PERIOD: 24h
               # Don't let Gluetun's blocker interfere with tracker/peer traffic
               BLOCK_MALICIOUS: "off"
