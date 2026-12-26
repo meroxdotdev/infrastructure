@@ -271,7 +271,7 @@ spec:
       image:
         registry: ghcr.io
         repository: home-operations/k8s-sidecar
-        tag: 2.18.0@sha256:390b2c877441d2ea060a0ec8c3c3e830b9bf9fa64a09f27e30720c68908da475
+        tag: 2.20.0@sha256:311f9109bca31e5986c1d763cb697d91f0fa6d4d033f1040076d9082f41496a7
       dashboards:
         enabled: true
         searchNamespace: ALL
