@@ -99,7 +99,7 @@ Cloudflare tunnel, everything else over the tailnet.
 | Pi-hole + Unbound | DNS for the tailnet |
 | Guacamole | browser access to the estate without a client |
 | Portainer | a view of the VPS's containers; Ansible remains their owner |
-| homelab-watch | the watcher outside the estate: Telegram when home drops off the tailnet |
+| homelab-watch | the watcher outside the estate: Telegram when home drops off the tailnet or merox.dev stops answering |
 
 ## What is deliberately not done
 

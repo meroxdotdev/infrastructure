@@ -1,15 +1,19 @@
 #!/bin/bash
-# Telegram alerts about home, sent from off-site. Nothing at home can report its
-# own outage: when the WAN, the switch or the cluster is down, Alertmanager only
-# delivers once things are back. Runs every minute from homelab-watch.timer.
+# Telegram alerts about home and the public site, sent from off-site. Nothing at
+# home can report its own outage: when the WAN, the switch or the cluster is
+# down, Alertmanager only delivers once things are back. Runs every minute from
+# homelab-watch.timer.
 #
-# Two checks, in order — the second only when the first passes, so one outage
-# never pages twice:
+# Two checks on home, in order — the second only when the first passes, so one
+# outage never pages twice:
 #   site     pfSense answers on the tailnet        → WAN and power at home
 #   cluster  the cluster gateway accepts TCP/443   → LAN, switch, Kubernetes
 #
 # A switch outage was the case that motivated the second check (2026-09-29):
 # pfSense stayed up and answered, so the first check alone saw nothing.
+#
+# One on the public site, independent of home and of the tailnet:
+#   web      merox.dev answers with the expected text → DNS, TLS, Cloudflare, deploy
 #
 # State per check in /var/lib/homelab-watch/<check>/:
 #   first_fail  epoch of the first failed check in the current streak
@@ -20,6 +24,8 @@ set -uo pipefail
 SITE_TARGET="{{ homelab_watch_target }}"
 CLUSTER_HOST="{{ homelab_watch_cluster_host }}"
 CLUSTER_PORT="{{ homelab_watch_cluster_port }}"
+WEB_URL="{{ homelab_watch_web_url }}"
+WEB_TEXT="{{ homelab_watch_web_text }}"
 FAIL_AFTER={{ homelab_watch_fail_after }}
 STATE=/var/lib/homelab-watch
 
@@ -54,6 +60,14 @@ record() {
         send "🔴 FIRING — ${down} (${fails} min)." && touch "$dir/notified"
     fi
 }
+
+# Before the tailscaled guard: the site does not need the tailnet.
+# No grep -q: it would close the pipe early and pipefail would read that as down.
+if curl -fsS -m 10 "$WEB_URL" 2>/dev/null | grep -F "$WEB_TEXT" >/dev/null; then
+    record web 1 "" "merox.dev back online"
+else
+    record web 0 "merox.dev is down or serving the wrong page" ""
+fi
 
 # A broken tailscaled on this side would read as home being down. Say nothing
 # rather than something wrong.

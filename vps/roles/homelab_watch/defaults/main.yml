@@ -12,6 +12,11 @@ homelab_watch_target: 100.99.34.94
 homelab_watch_cluster_host: 10.57.57.101
 homelab_watch_cluster_port: 443
 
+# The public site. It runs on Cloudflare, not at home, so it is checked on its
+# own. The text has to be on the page: an empty or wrong deploy also answers 200.
+homelab_watch_web_url: https://merox.dev
+homelab_watch_web_text: Robert Melcher
+
 # Consecutive failed minutes before the alert goes out. A single lost ping, or a
 # pfSense reboot for an update, should not page anyone.
 homelab_watch_fail_after: 3
